@@ -50,6 +50,13 @@ def test_citas(cliente):
     assert "Cita agendada" in r.get_data(as_text=True)
 
 
+def test_catalogo_caido_responde_502(monkeypatch):
+    monkeypatch.setattr(modulo, "backend", lambda metodo, url, **kw: (500, {"error": "error interno"}))
+    r = create_app().test_client().get("/")
+    assert r.status_code == 502
+    assert "no está disponible" in r.get_data(as_text=True)
+
+
 def test_metricas(cliente):
     cliente.get("/")
     assert "http_requests_total" in cliente.get("/metrics").get_data(as_text=True)

@@ -53,11 +53,15 @@ def create_app():
     def catalogo():
         categoria = request.args.get("categoria", "")
         try:
-            _, productos = backend("GET", f"{PRODUCTOS_URL}/productos", params={"categoria": categoria} if categoria else None)
+            codigo, productos = backend("GET", f"{PRODUCTOS_URL}/productos", params={"categoria": categoria} if categoria else None)
         except requests.RequestException as e:
-            log.error("No se pudo consultar el catálogo: %s", e)
-            productos = []
+            codigo, productos = 503, {"error": str(e)}
+        if codigo != 200:
+            # Falla del backend: se registra como ERROR (con trace_id) y el frontend responde 502,
+            # así la falla se ve en Grafana, en la traza y en Loki (Demo 3).
+            log.error("El catálogo respondió %s: %s", codigo, productos.get("error", "") if isinstance(productos, dict) else "")
             flash("El catálogo no está disponible en este momento 😿", "error")
+            return render_template("catalogo.html", productos=[], categoria=categoria), 502
         return render_template("catalogo.html", productos=productos, categoria=categoria)
 
     @app.post("/carrito/agregar")
