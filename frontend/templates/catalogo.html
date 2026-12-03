@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Catálogo</h2>
+<p class="filtros">
+  <a href="{{ url_for('catalogo') }}">Todo</a>
+  {% for c in emojis %}<a href="{{ url_for('catalogo', categoria=c) }}">{{ emojis[c] }} {{ c|capitalize }}</a>{% endfor %}
+</p>
+<div class="grid">
+  {% for p in productos %}
+  <div class="card">
+    <div class="emoji">{{ emojis.get(p.categoria, '🐾') }}</div>
+    <h3>{{ p.nombre }}</h3>
+    <p class="muted">{{ p.descripcion }}</p>
+    <p class="precio">${{ '%.2f'|format(p.precio) }}</p>
+    <p class="muted">Existencia: {{ p.existencia }}</p>
+    {% if p.existencia > 0 %}
+    <form method="post" action="{{ url_for('agregar') }}">
+      <input type="hidden" name="producto_id" value="{{ p.id }}">
+      <input type="hidden" name="nombre" value="{{ p.nombre }}">
+      <input type="hidden" name="precio" value="{{ p.precio }}">
+      <button>Agregar al carrito</button>
+    </form>
+    {% else %}<p><strong>Agotado</strong></p>{% endif %}
+  </div>
+  {% else %}
+  <p>No hay productos para mostrar.</p>
+  {% endfor %}
+</div>
+{% endblock %}

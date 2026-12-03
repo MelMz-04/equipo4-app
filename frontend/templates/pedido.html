@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>¡Pedido generado! 🎉</h2>
+<p>Número de pedido: <strong>{{ orden.id }}</strong> · Cliente: {{ orden.cliente }} · Estado: {{ orden.estado }}</p>
+<table>
+  <tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th></tr>
+  {% for i in orden['items'] %}
+  <tr><td>{{ i.nombre }}</td><td>{{ i.cantidad }}</td><td>${{ '%.2f'|format(i.subtotal) }}</td></tr>
+  {% endfor %}
+  <tr><th colspan="2">Total</th><th>${{ '%.2f'|format(orden.total) }}</th></tr>
+</table>
+<p><a class="btn" href="{{ url_for('catalogo') }}">Seguir comprando</a></p>
+{% endblock %}

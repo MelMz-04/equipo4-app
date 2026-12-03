@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Citas de estética ✂️</h2>
+<form method="get" class="fila">
+  <label>Fecha<input type="date" name="fecha" value="{{ fecha }}"></label>
+  <button>Ver agenda</button>
+</form>
+<p class="muted">Ocupadas {{ disp.ocupadas }} de {{ disp.capacidad }} {% if disp.llena %}· <strong>Agenda llena</strong>{% endif %}</p>
+
+{% if not disp.llena %}
+<div class="card">
+  <h3>Agendar cita</h3>
+  <form method="post" action="{{ url_for('agendar') }}" class="fila">
+    <input type="hidden" name="fecha" value="{{ fecha }}">
+    <label>Mascota<input name="mascota" required></label>
+    <label>Especie<select name="especie"><option>perro</option><option>gato</option><option>otro</option></select></label>
+    <label>Dueño<input name="dueno" required></label>
+    <label>Teléfono<input name="telefono" required></label>
+    <label>Servicio<select name="servicio">
+      {% for clave, s in servicios.items() %}<option value="{{ clave }}">{{ s.nombre }} (${{ s.precio }})</option>{% endfor %}
+    </select></label>
+    <label>Hora<select name="hora">{% for h in disp.libres %}<option>{{ h }}</option>{% endfor %}</select></label>
+    <button>Agendar</button>
+  </form>
+</div>
+{% endif %}
+
+<h3>Agenda del {{ fecha }}</h3>
+<table>
+  <tr><th>Hora</th><th>Mascota</th><th>Servicio</th><th>Dueño</th></tr>
+  {% for c in agenda %}
+  <tr><td>{{ c.hora }}</td><td>{{ c.mascota }} ({{ c.especie }})</td><td>{{ servicios.get(c.servicio, {}).get('nombre', c.servicio) }}</td><td>{{ c.dueno }}</td></tr>
+  {% else %}
+  <tr><td colspan="4">Sin citas este día.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

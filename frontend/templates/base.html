@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S-Patitas · Estética y tienda de mascotas</title>
+  <style>
+    :root { --cafe:#5b3a29; --menta:#3bb9a0; --crema:#fff8ef; --rosa:#f28c8c; --gris:#6b6b6b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--crema); color:var(--cafe); }
+    header { background:var(--cafe); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+    header h1 { margin:0; font-size:1.5rem; }
+    header nav a { color:#fff; text-decoration:none; margin-right:16px; font-weight:600; }
+    .banner { background:var(--menta); color:#fff; text-align:center; padding:8px; font-weight:600; }
+    main { max-width:1100px; margin:24px auto; padding:0 16px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px; }
+    .card { background:#fff; border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+    .card .emoji { font-size:2.4rem; }
+    .precio { font-size:1.2rem; font-weight:700; }
+    .muted { color:var(--gris); font-size:.9rem; }
+    button, .btn { background:var(--menta); color:#fff; border:0; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; }
+    button.secundario { background:var(--rosa); }
+    .flash { padding:10px 14px; border-radius:8px; margin-bottom:12px; }
+    .flash.ok { background:#dff5ef; } .flash.error { background:#fde2e2; }
+    table { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+    th, td { padding:10px; text-align:left; border-bottom:1px solid #f0e6da; }
+    input, select { padding:8px; border-radius:8px; border:1px solid #d9c9b6; width:100%; }
+    form.fila { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; align-items:end; }
+    .filtros a { margin-right:10px; }
+    footer { text-align:center; color:var(--gris); padding:24px; font-size:.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🐾 S-Patitas</h1>
+    <nav>
+      <a href="{{ url_for('catalogo') }}">Tienda</a>
+      <a href="{{ url_for('citas') }}">Citas de estética</a>
+      <a href="{{ url_for('ver_carrito') }}">🛒 Carrito ({{ en_carrito }})</a>
+    </nav>
+  </header>
+  <div class="banner">{{ banner }}</div>
+  <main>
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in mensajes %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer>S-Patitas {{ version }} · DevOps 2026 · FI UNAM</footer>
+</body>
+</html>
