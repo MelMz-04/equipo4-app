@@ -1,0 +1,48 @@
+# Actualiza el tag de la imagen en equipo4-gitops/tienda/kustomization.yaml y hace push.
+# Argo CD ve el commit y despliega la imagen nueva: así Tekton construye y Argo CD despliega.
+# El push va al repo gitops (no al de la app), así no se dispara otro pipeline en bucle.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: update-gitops
+  namespace: tekton-pipelines
+spec:
+  params:
+    - name: servicio
+      type: string
+    - name: tag
+      type: string
+    - name: gitops-repo
+      type: string
+      default: github.com/MelMz-04/equipo4-gitops.git
+    - name: registry-user
+      type: string
+      default: luminarada1
+  steps:
+    - name: update-tag
+      image: alpine/git:v2.40.1
+      env:
+        - name: GIT_USER
+          valueFrom:
+            secretKeyRef: { name: github-token, key: username }
+        - name: GIT_TOKEN
+          valueFrom:
+            secretKeyRef: { name: github-token, key: token }
+      script: |
+        #!/bin/sh
+        set -e
+        git clone -q --depth=1 "https://${GIT_USER}:${GIT_TOKEN}@$(params.gitops-repo)" /tmp/gitops
+        cd /tmp/gitops
+        IMG="$(params.registry-user)/spatitas-$(params.servicio)"
+        # Se usa # como separador porque el nombre de la imagen trae "/"
+        sed -i "\#name: ${IMG}\$#{n;s#newTag:.*#newTag: $(params.tag)#;}" tienda/kustomization.yaml
+        grep -A1 "name: ${IMG}\$" tienda/kustomization.yaml
+        git config user.email "tekton@equipo4.local"
+        git config user.name "Tekton CI"
+        if git diff --quiet; then
+          echo "El tag ya era $(params.tag); nada que actualizar"
+        else
+          git commit -qam "ci: $(params.servicio) -> $(params.tag)"
+          git push -q origin HEAD:main
+          echo "equipo4-gitops actualizado: ${IMG}:$(params.tag)"
+        fi

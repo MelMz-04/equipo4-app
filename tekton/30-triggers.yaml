@@ -1,0 +1,105 @@
+# Webhook: un push a main de equipo4-app crea un PipelineRun automáticamente.
+# GitHub → smee.io → port-forward → EventListener (Service el-spatitas-listener:8080).
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tekton-triggers-sa
+  namespace: tekton-pipelines
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tekton-triggers-eventlistener
+  namespace: tekton-pipelines
+subjects:
+  - kind: ServiceAccount
+    name: tekton-triggers-sa
+    namespace: tekton-pipelines
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tekton-triggers-eventlistener-roles
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tekton-triggers-eventlistener-clusterroles
+subjects:
+  - kind: ServiceAccount
+    name: tekton-triggers-sa
+    namespace: tekton-pipelines
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tekton-triggers-eventlistener-clusterroles
+---
+# Qué datos se sacan del webhook de GitHub
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: github-push
+  namespace: tekton-pipelines
+spec:
+  params:
+    - name: revision
+      value: $(body.head_commit.id)
+    - name: repo-url
+      value: $(body.repository.clone_url)
+---
+# Qué se crea con esos datos: un PipelineRun nuevo
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerTemplate
+metadata:
+  name: spatitas-ci
+  namespace: tekton-pipelines
+spec:
+  params:
+    - name: revision
+    - name: repo-url
+  resourcetemplates:
+    - apiVersion: tekton.dev/v1
+      kind: PipelineRun
+      metadata:
+        generateName: spatitas-ci-run-
+        namespace: tekton-pipelines
+      spec:
+        pipelineRef:
+          name: spatitas-ci
+        params:
+          - name: repo-url
+            value: $(tt.params.repo-url)
+          - name: revision
+            value: $(tt.params.revision)
+          - name: servicio
+            value: frontend
+        workspaces:
+          - name: shared-source
+            volumeClaimTemplate:
+              spec:
+                accessModes: ["ReadWriteOnce"]
+                storageClassName: nfs-csi
+                resources:
+                  requests:
+                    storage: 500Mi
+---
+# Escucha el webhook; solo reacciona a push en la rama main
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: spatitas-listener
+  namespace: tekton-pipelines
+spec:
+  serviceAccountName: tekton-triggers-sa
+  triggers:
+    - name: push-a-main
+      interceptors:
+        - ref:
+            name: cel
+          params:
+            - name: filter
+              value: "header.match('X-GitHub-Event', 'push') && body.ref == 'refs/heads/main'"
+      bindings:
+        - ref: github-push
+      template:
+        ref: spatitas-ci

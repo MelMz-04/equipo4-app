@@ -1,0 +1,53 @@
+# Pipeline de CI: clonar → pruebas → construir y subir imagen (tag = SHA) → actualizar gitops.
+# Basado en pipeline-build-deploy.yaml del zip tekton-argocd (clase 4).
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: spatitas-ci
+  namespace: tekton-pipelines
+spec:
+  params:
+    - name: repo-url
+      type: string
+      default: https://github.com/MelMz-04/equipo4-app.git
+    - name: revision
+      type: string
+      default: main
+    - name: servicio
+      type: string
+      default: frontend
+      description: Servicio a construir (la demo cambia el banner del frontend)
+  workspaces:
+    - name: shared-source
+  tasks:
+    - name: clonar
+      taskRef: { name: git-clone }
+      params:
+        - { name: url, value: $(params.repo-url) }
+        - { name: revision, value: $(params.revision) }
+      workspaces:
+        - { name: source, workspace: shared-source }
+
+    - name: pruebas
+      runAfter: [clonar]
+      taskRef: { name: pruebas }
+      params:
+        - { name: servicio, value: $(params.servicio) }
+      workspaces:
+        - { name: source, workspace: shared-source }
+
+    - name: construir-imagen
+      runAfter: [pruebas]
+      taskRef: { name: build-push }
+      params:
+        - { name: servicio, value: $(params.servicio) }
+        - { name: tag, value: $(tasks.clonar.results.commit) }
+      workspaces:
+        - { name: source, workspace: shared-source }
+
+    - name: actualizar-gitops
+      runAfter: [construir-imagen]
+      taskRef: { name: update-gitops }
+      params:
+        - { name: servicio, value: $(params.servicio) }
+        - { name: tag, value: $(tasks.clonar.results.commit) }

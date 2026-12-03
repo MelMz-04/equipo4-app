@@ -1,0 +1,40 @@
+# Basado en task-build-push.yaml del zip tekton-argocd (clase 4): Kaniko construye
+# la imagen sin Docker y la sube a Docker Hub con el Secret docker-credentials.
+# La imagen queda como luminarada1/spatitas-<servicio>:<SHA corto del commit>.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: build-push
+  namespace: tekton-pipelines
+spec:
+  params:
+    - name: servicio
+      type: string
+    - name: tag
+      type: string
+      description: Tag de la imagen (SHA corto del commit)
+    - name: registry-user
+      type: string
+      default: luminarada1
+  workspaces:
+    - name: source
+  steps:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:v1.19.0
+      args:
+        - --dockerfile=Containerfile
+        - --context=$(workspaces.source.path)/$(params.servicio)
+        - --destination=$(params.registry-user)/spatitas-$(params.servicio):$(params.tag)
+      env:
+        - name: DOCKER_CONFIG
+          value: /kaniko/.docker
+      volumeMounts:
+        - name: docker-config
+          mountPath: /kaniko/.docker
+  volumes:
+    - name: docker-config
+      secret:
+        secretName: docker-credentials
+        items:
+          - key: .dockerconfigjson
+            path: config.json

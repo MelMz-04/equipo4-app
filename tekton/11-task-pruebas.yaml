@@ -1,0 +1,28 @@
+# Corre las pruebas (pytest) del servicio antes de construir la imagen.
+# Si una prueba falla, el pipeline se detiene y no se publica nada.
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: pruebas
+  namespace: tekton-pipelines
+spec:
+  params:
+    - name: servicio
+      type: string
+      description: Carpeta del servicio (frontend, svc-productos, svc-ordenes, svc-citas)
+  workspaces:
+    - name: source
+  steps:
+    - name: pytest
+      image: python:3.12-slim
+      workingDir: $(workspaces.source.path)/$(params.servicio)
+      env:
+        - name: SERVICE_NAME
+          value: $(params.servicio)
+        - name: PIP_DISABLE_PIP_VERSION_CHECK
+          value: "1"
+      script: |
+        #!/bin/sh
+        set -e
+        pip install -q -r requirements.txt -r requirements-dev.txt
+        python -m pytest -q -p no:cacheprovider

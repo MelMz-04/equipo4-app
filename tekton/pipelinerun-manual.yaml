@@ -1,28 +1,27 @@
+# Lanzar el pipeline a mano (plan B si el webhook no funciona, o para construir otro servicio):
+#   kubectl create -f tekton/pipelinerun-manual.yaml
+# Se usa "create" (no "apply") porque generateName crea un nombre nuevo en cada corrida.
+# Ver avance:  kubectl get pipelinerun -n tekton-pipelines
+#              tkn pipelinerun logs --last -f -n tekton-pipelines
 apiVersion: tekton.dev/v1
 kind: PipelineRun
 metadata:
-  generateName: spatitas-ci-run-
+  generateName: spatitas-ci-manual-
+  namespace: tekton-pipelines
 spec:
   pipelineRef:
-    name: spatitas-ci-pipeline
+    name: spatitas-ci
   params:
-    - name: app-repo-url
-      value: https://github.com/MelMz-04/equipo4-app.git
     - name: revision
       value: main
-    - name: gitops-repo
-      value: github.com/MelMz-04/equipo4-gitops.git
-    - name: docker-user
-      value: luminarada1
+    - name: servicio
+      value: frontend        # o svc-productos, svc-ordenes, svc-citas
   workspaces:
-    - name: shared-workspace
+    - name: shared-source
       volumeClaimTemplate:
         spec:
-          accessModes:
-            - ReadWriteOnce
+          accessModes: ["ReadWriteOnce"]
+          storageClassName: nfs-csi
           resources:
             requests:
-              storage: 1Gi
-    - name: dockerconfig
-      secret:
-        secretName: dockerhub-credentials
+              storage: 500Mi

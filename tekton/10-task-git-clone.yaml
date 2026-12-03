@@ -1,0 +1,37 @@
+# Basado en task-git-clone.yaml del zip tekton-argocd (clase 4), con dos cambios:
+# - acepta una rama o un SHA de commit (el webhook manda el SHA)
+# - devuelve el SHA corto como resultado "commit" para usarlo como tag de la imagen
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: git-clone
+  namespace: tekton-pipelines
+spec:
+  params:
+    - name: url
+      type: string
+      description: URL del repositorio Git
+    - name: revision
+      type: string
+      default: main
+      description: Rama o SHA del commit a construir
+  results:
+    - name: commit
+      description: SHA corto del commit clonado (tag de la imagen)
+  workspaces:
+    - name: source
+  steps:
+    - name: clone
+      image: alpine/git:v2.40.1
+      script: |
+        #!/bin/sh
+        set -e
+        cd $(workspaces.source.path)
+        git init -q .
+        git remote add origin $(params.url)
+        git fetch -q --depth=1 origin $(params.revision)
+        git checkout -q FETCH_HEAD
+        SHA=$(git rev-parse --short=7 HEAD)
+        printf "%s" "$SHA" > $(results.commit.path)
+        echo "Clonado $(params.url) @ $(params.revision) -> commit $SHA"
+        ls
