@@ -1,0 +1,32 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: spatitas-git-clone
+spec:
+  params:
+    - name: url
+      type: string
+      description: URL HTTPS del repositorio equipo4-app
+    - name: revision
+      type: string
+      default: main
+      description: Rama o SHA del commit a clonar
+  results:
+    - name: commit
+      description: SHA completo (o corto) del commit clonado
+  workspaces:
+    - name: output
+      description: Workspace donde se clonará el repositorio
+  steps:
+    - name: clone
+      image: alpine/git:v2.45.2
+      workingDir: $(workspaces.output.path)
+      script: |
+        #!/usr/bin/env sh
+        set -eu
+        rm -rf ./* ./.[!.]* 2>/dev/null || true
+        git clone --depth 1 --branch "$(params.revision)" "$(params.url)" . \
+          || (git init && git remote add origin "$(params.url)" && git fetch --depth 1 origin "$(params.revision)" && git checkout FETCH_HEAD)
+        SHA=$(git rev-parse --short=7 HEAD)
+        printf "%s" "${SHA}" > "$(results.commit.path)"
+        echo "Commit clonado: ${SHA}"

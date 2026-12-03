@@ -1,0 +1,28 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: spatitas-ci-run-
+spec:
+  pipelineRef:
+    name: spatitas-ci-pipeline
+  params:
+    - name: app-repo-url
+      value: https://github.com/MelMz-04/equipo4-app.git
+    - name: revision
+      value: main
+    - name: gitops-repo
+      value: github.com/MelMz-04/equipo4-gitops.git
+    - name: docker-user
+      value: luminarada1
+  workspaces:
+    - name: shared-workspace
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 1Gi
+    - name: dockerconfig
+      secret:
+        secretName: dockerhub-credentials
