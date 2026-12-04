@@ -1,7 +1,7 @@
 # S-Patitas · repo de la aplicación
 
 Estética y tienda de mascotas (Proyecto 4, DevOps 2026, FI UNAM).
-Este repo tiene el **código**. Los manifiestos que despliega Argo CD están en `spatitas-gitops`.
+Este repo tiene el **código**. Los manifiestos que despliega Argo CD están en `equipo4-gitops`.
 
 ## Microservicios
 
@@ -56,4 +56,4 @@ En el pipeline de Tekton esto lo hace Kaniko con `tag = SHA del commit`.
 ## Demo 1 (cambio visible)
 
 En `frontend/app.py` cambiar `VERSION` o `BANNER`, hacer commit y push.
-Tekton construye la imagen y actualiza el tag en `spatitas-gitops`. Después Argo CD sincroniza.
+Tekton construye la imagen y actualiza el tag en `equipo4-gitops`. Después Argo CD sincroniza.
