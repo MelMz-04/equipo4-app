@@ -14,8 +14,8 @@ from prometheus_client import Counter
 import obs
 
 # Para la Demo 1 (commit -> pipeline -> Argo CD) cambien VERSION o BANNER y hagan push.
-VERSION = "v1.1.0"
-BANNER = "¡Bienvenidos a S-Patitas v1.1! Despliegue automático con Tekton y Argo CD 🐾"
+VERSION = "v1.2.0"
+BANNER = "¡Bienvenidos a S-Patitas v1.2! Despliegue automático con Tekton y Argo CD 🐾"
 
 PRODUCTOS_URL = os.getenv("PRODUCTOS_URL", "http://svc-productos:8080")
 ORDENES_URL = os.getenv("ORDENES_URL", "http://svc-ordenes:8080")
